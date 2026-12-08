@@ -2591,13 +2591,246 @@ document.addEventListener("visibilitychange", function() {
 });
 </script>
 
+<!-- USUARIO ESPECIAL HUNNY -->
+<style>
+.chat-container.hunny { --main:#6b21a8; --nav:#7e22ce; --bg:#f5eefc; --banner-bg:#e9d5ff; }
+.message.hunny { background:#6b21a8; align-self:flex-start; border-bottom-left-radius:4px; }
+.message.hunny .message-name { color:#e9d5ff; }
+</style>
+<script>
+(function () {
+    const HUNNY_EMAIL = "hunny@example.com";
+    const TABLE = "hunny_messages";
+    let isHunny = false;
+    let threadId = "", threadName = "";
+    let seen = null, shown = "", button = null;
+
+    const el = id => document.getElementById(id);
+    const readKey = id => "prime_hunny_read_" + currentUserId + "_" + id;
+    const incoming = m => isHunny ? m.sender !== "Hunny" : m.sender === "Hunny";
+
+    const oldLogin = login;
+    login = async function () {
+        const name = el("nameInput").value.trim();
+        const key = el("keyInput").value.trim();
+        const error = el("errorMessage");
+
+        if (name.toLowerCase() !== "hunny") {
+            if (name.toLowerCase() === "administrador" && key !== "1996") {
+                error.textContent = "Ese nombre está reservado.";
+                error.style.display = "block";
+                return;
+            }
+            await oldLogin();
+            if (currentUserName) start();
+            return;
+        }
+
+        const { data, error: authError } = await supabaseClient.auth.signInWithPassword({
+            email: HUNNY_EMAIL, password: "pc-" + key
+        });
+        if (authError) {
+            error.textContent = "Nombre o clave incorrectos.";
+            error.style.display = "block";
+            return;
+        }
+        isHunny = true;
+        isAdmin = false;
+        currentUserId = data.user.id;
+        currentUserName = "Hunny";
+        el("userSessionName").textContent = "Hunny";
+        el("btnChatAdmin").style.display = "none";
+        await prepareNotifications();
+        startPresenceHeartbeat();
+        showChatScreen();
+        openGeneralChat();
+        start();
+    };
+
+    function start() {
+        if (!isHunny && !button) {
+            button = makeButton("Hunny", "Chat con Hunny");
+            button.onclick = () => openThread(currentUserId, currentUserName, button);
+            el("sidebarPrivateList").before(button);
+        }
+        refresh();
+        supabaseClient.channel("prime-hunny")
+            .on("postgres_changes", { event: "*", schema: "public", table: TABLE }, refresh)
+            .subscribe();
+        setInterval(refresh, 10000);
+    }
+
+    function makeButton(name, label) {
+        const b = document.createElement("button");
+        b.className = "sidebar-button";
+        const a = document.createElement("span");
+        a.className = "sidebar-avatar";
+        a.style.background = name === "Hunny" ? "#6b21a8" : getColorForName(name);
+        a.textContent = getInitials(name);
+        const n = document.createElement("span");
+        n.className = "sidebar-name";
+        n.textContent = label;
+        const c = document.createElement("span");
+        c.className = "sidebar-count";
+        c.style.display = "none";
+        b.append(a, n, c);
+        return b;
+    }
+
+    function setCount(b, number) {
+        const c = b.querySelector(".sidebar-count");
+        c.textContent = number > 5 ? "5+" : number;
+        c.style.display = number ? "inline-block" : "none";
+        b.classList.toggle("unread", number > 0);
+    }
+
+    function openThread(id, name, b) {
+        currentChat = "hunny";
+        threadId = id;
+        threadName = name;
+        shown = "";
+        cancelReply();
+        document.querySelectorAll(".sidebar-button").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        el("chatTitle").textContent = "Chat privado con " + (isHunny ? name : "Hunny");
+        el("messages").innerHTML = "";
+        applyChatTheme();
+        refresh();
+        el("messageInput").focus();
+    }
+
+    async function refresh() {
+        const { data, error } = await supabaseClient.from(TABLE)
+            .select("*").order("created_at", { ascending: true });
+        if (error) { console.error("Error en chat de Hunny:", error); return; }
+
+        if (seen) {
+            data.filter(m => !seen.has(m.id) && incoming(m)).forEach(m => {
+                playNotificationSound();
+                showBrowserNotification("Mensaje de " + m.sender, m.message);
+            });
+        }
+        seen = new Set(data.map(m => m.id));
+
+        const open = data.filter(m => m.user_id === threadId);
+        if (currentChat === "hunny") {
+            if (open.length) localStorage.setItem(readKey(threadId), open[open.length - 1].created_at);
+            const signature = threadId + ":" + open.map(m => m.id).join(",");
+            if (signature !== shown) {
+                shown = signature;
+                draw(open);
+            }
+        }
+
+        const unread = id => data.filter(m => m.user_id === id && incoming(m) &&
+            new Date(m.created_at) > new Date(localStorage.getItem(readKey(id)) || 0)).length;
+
+        if (!isHunny) {
+            setCount(button, unread(currentUserId));
+            return;
+        }
+
+        const people = new Map();
+        data.forEach(m => people.set(m.user_id, m.user_name));
+        const list = el("sidebarPrivateList");
+        list.innerHTML = people.size ? "" : '<div class="empty-sidebar">No hay conversaciones privadas.</div>';
+        people.forEach((name, id) => {
+            const b = makeButton(name, name);
+            setCount(b, unread(id));
+            if (currentChat === "hunny" && threadId === id) b.classList.add("active");
+            b.onclick = () => openThread(id, name, b);
+            list.appendChild(b);
+        });
+    }
+
+    function draw(items) {
+        const box = el("messages");
+        box.innerHTML = items.length ? "" : '<div class="welcome"><h2>Chat privado</h2><p>Aún no hay mensajes.</p></div>';
+        let last = "";
+        items.forEach(m => {
+            if (shouldShowDateSeparator(m.created_at, last)) {
+                box.appendChild(createDateSeparatorElement(m.created_at));
+                last = m.created_at;
+            }
+            box.appendChild(createMessageElement(m.sender, m, TABLE));
+        });
+        box.scrollTop = box.scrollHeight;
+    }
+
+    async function save(text, replyId) {
+        const row = {
+            user_id: threadId, user_name: threadName,
+            sender: currentUserName, message: text
+        };
+        if (replyId) row.reply_to_id = replyId;
+        const { error } = await supabaseClient.from(TABLE).insert([row]);
+        if (error) {
+            console.error(error);
+            alert("No se pudo enviar el mensaje.");
+            return false;
+        }
+        refresh();
+        return true;
+    }
+
+    const oldSend = sendMessage;
+    sendMessage = async function () {
+        if (currentChat !== "hunny") return oldSend();
+        const text = el("messageInput").value.trim();
+        if (!text || !await save(text, replyingTo && replyingTo.id)) return;
+        el("messageInput").value = "";
+        cancelReply();
+        clearDraft();
+    };
+
+    const oldImage = sendImageMessage;
+    sendImageMessage = async function (file) {
+        if (currentChat !== "hunny") return oldImage(file);
+        const url = await uploadImage(file);
+        if (url) await save(url);
+    };
+
+    const oldTheme = applyChatTheme;
+    applyChatTheme = function () {
+        const box = el("chatContainer");
+        box.classList.remove("hunny");
+        if (currentChat !== "hunny") return oldTheme();
+        saveDraft();
+        loadDraft();
+        box.classList.remove("private");
+        box.classList.add("hunny");
+        const other = isHunny ? threadName : "Hunny";
+        el("chatBanner").textContent = "🔒 CHAT PRIVADO con " + other + ": solo esta persona verá tu mensaje";
+        el("messageInput").placeholder = "Escribe un mensaje privado a " + other + "...";
+    };
+
+    const oldDraftKey = getDraftKey;
+    getDraftKey = function () {
+        return currentChat === "hunny"
+            ? "prime_chat_draft_" + currentUserId + "_hunny_" + threadId
+            : oldDraftKey();
+    };
+
+    const oldCreate = createMessageElement;
+    createMessageElement = function (sender, item, table) {
+        const node = oldCreate(sender, item, table);
+        if (sender === "Hunny" && currentUserName !== "Hunny") {
+            node.classList.remove("other");
+            node.classList.add("hunny");
+        }
+        return node;
+    };
+
+    const oldDelete = deleteMessage;
+    deleteMessage = async function (table, id) {
+        if (table !== TABLE) return oldDelete(table, id);
+        if (!isAdmin || !confirm("¿Seguro que quieres borrar este mensaje?")) return;
+        const { error } = await supabaseClient.from(TABLE).delete().eq("id", id);
+        if (error) alert("No se pudo borrar el mensaje.");
+        refresh();
+    };
+})();
+</script>
+
 </body>
 </html>
-
-
-
-
-
-
-
-
