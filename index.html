@@ -2347,7 +2347,9 @@ supabaseClient
             }
         }
     )
-    .subscribe();
+    .subscribe(function(status) {
+        if (status === "SUBSCRIBED") { syncCurrentChat(); }
+    });
 
 
 /* TIEMPO REAL PRIVADOS */
@@ -2461,7 +2463,9 @@ supabaseClient
             }
         }
     )
-    .subscribe();
+    .subscribe(function(status) {
+        if (status === "SUBSCRIBED") { syncCurrentChat(); }
+    });
 
 
 /* ACTIVAR NOTIFICACIONES */
@@ -2491,90 +2495,91 @@ messageInput.addEventListener("keydown", function(event) {
 
 
 
-/* VERIFICADOR DE RESPALDO - revisa nuevos mensajes cada 10 segundos
-   para que aparezcan al instante incluso si el canal en tiempo real se duerme */
+/* SINCRONIZADOR DE RESPALDO - revisa cada 4 segundos (y al volver a la pestana)
+   si falta algun mensaje del chat abierto y lo agrega. Trae TODOS los que falten,
+   no solo el ultimo. */
 
-let lastGeneralCheck = "";
-let lastPrivateCheck = "";
+let syncBusy = false;
 
-async function checkForNewMessages() {
+async function syncCurrentChat() {
+
+    if (syncBusy) return;
+
+    let table, filterId = null;
 
     if (currentChat === "general") {
-
-        const { data, error } = await supabaseClient
-            .from("messages")
-            .select("id,created_at")
-            .order("created_at", { ascending: false })
-            .limit(1);
-
-        if (!error && data && data.length > 0) {
-            const newest = data[0];
-            if (newest.created_at !== lastGeneralCheck) {
-                lastGeneralCheck = newest.created_at;
-                const { data: msgs, error: merr } = await supabaseClient
-                    .from("messages")
-                    .select("*")
-                    .order("created_at", { ascending: true });
-
-                if (!merr && msgs && msgs.length > 0) {
-                    const lastItem = msgs[msgs.length - 1];
-                    const messagesDiv = document.getElementById("messages");
-                    const existing = messagesDiv.querySelector(`[data-id="${lastItem.id}"]`);
-                    if (!existing) {
-                        const welcome = messagesDiv.querySelector(".welcome");
-                        if (welcome) welcome.remove();
-                        messagesDiv.appendChild(createMessageElement(lastItem.name, lastItem, "messages"));
-                        messagesDiv.scrollTop = messagesDiv.scrollHeight;
-                    }
-                }
-            }
-        }
+        table = "messages";
+    } else if (currentChat === "private") {
+        table = "private_messages";
+        filterId = currentUserName === "Administrador" ? selectedPrivateUserId : currentUserId;
+        if (!filterId) return;
+    } else {
+        return;
     }
 
-    if (currentChat === "private") {
+    const chatAtStart = currentChat;
+    const filterAtStart = filterId;
+    syncBusy = true;
 
-        const privateUserId =
-            currentUserName === "Administrador"
-                ? selectedPrivateUserId
-                : currentUserId;
-
-        if (!privateUserId) return;
-
-        const { data, error } = await supabaseClient
-            .from("private_messages")
+    try {
+        let q = supabaseClient
+            .from(table)
             .select("id,created_at")
-            .eq("user_id", privateUserId)
             .order("created_at", { ascending: false })
-            .limit(1);
+            .limit(30);
+        if (filterId) q = q.eq("user_id", filterId);
 
-        if (!error && data && data.length > 0) {
-            const newest = data[0];
-            if (newest.created_at !== lastPrivateCheck) {
-                lastPrivateCheck = newest.created_at;
-                const { data: msgs, error: merr } = await supabaseClient
-                    .from("private_messages")
-                    .select("*")
-                    .eq("user_id", privateUserId)
-                    .order("created_at", { ascending: true });
+        const { data: recent, error } = await q;
+        if (error || !recent || recent.length === 0) return;
 
-                if (!merr && msgs && msgs.length > 0) {
-                    const lastItem = msgs[msgs.length - 1];
-                    const messagesDiv = document.getElementById("messages");
-                    const existing = messagesDiv.querySelector(`[data-id="${lastItem.id}"]`);
-                    if (!existing) {
-                        const welcome = messagesDiv.querySelector(".welcome");
-                        if (welcome) welcome.remove();
-                        messagesDiv.appendChild(createMessageElement(lastItem.sender, lastItem, "private_messages"));
-                        messagesDiv.scrollTop = messagesDiv.scrollHeight;
-                    }
-                }
-            }
+        // Si el usuario cambio de chat mientras esperabamos, no tocar la pantalla
+        if (currentChat !== chatAtStart) return;
+
+        const messagesDiv = document.getElementById("messages");
+        const missing = recent
+            .filter(r => !messagesDiv.querySelector('[data-id="' + r.id + '"]'))
+            .map(r => r.id);
+
+        if (missing.length === 0) return;
+
+        const { data: full, error: ferr } = await supabaseClient
+            .from(table)
+            .select("*")
+            .in("id", missing)
+            .order("created_at", { ascending: true });
+
+        if (ferr || !full) return;
+        if (currentChat !== chatAtStart) return;
+        if (filterAtStart) {
+            const nowId = currentUserName === "Administrador" ? selectedPrivateUserId : currentUserId;
+            if (nowId !== filterAtStart) return;
         }
+
+        const welcome = messagesDiv.querySelector(".welcome");
+        if (welcome) welcome.remove();
+
+        full.forEach(item => {
+            if (messagesDiv.querySelector('[data-id="' + item.id + '"]')) return;
+            const who = table === "messages" ? item.name : item.sender;
+            messagesDiv.appendChild(createMessageElement(who, item, table));
+        });
+
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+    } finally {
+        syncBusy = false;
     }
 }
 
-// Ejecutar verificación cada 10 segundos
-setInterval(checkForNewMessages, 10000);
+// Revisar cada 4 segundos
+setInterval(syncCurrentChat, 4000);
+
+// Revisar al instante al volver a la pestana o recuperar internet
+document.addEventListener("visibilitychange", function() {
+    if (!document.hidden) syncCurrentChat();
+});
+window.addEventListener("focus", syncCurrentChat);
+window.addEventListener("online", syncCurrentChat);
 
 /* PRESENCIA AL CERRAR PESTAÑA */
 
@@ -2657,7 +2662,7 @@ document.addEventListener("visibilitychange", function() {
         supabaseClient.channel("prime-hunny")
             .on("postgres_changes", { event: "*", schema: "public", table: TABLE }, refresh)
             .subscribe();
-        setInterval(refresh, 10000);
+        setInterval(refresh, 4000);
     }
 
     function makeButton(name, label) {
