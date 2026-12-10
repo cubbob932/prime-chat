@@ -659,6 +659,71 @@ emoji-picker{width:100%;height:380px;display:block}
     margin-top: 4px;
     padding: 0 15px;
 }
+/* ===== TEMA PRIME v2: mas claro y facil de leer ===== */
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+button:focus-visible,textarea:focus-visible{outline:2px solid #3b82f6;outline-offset:2px}
+.chat-container{--bg:#f1f4f9;height:100vh;height:100dvh}
+.header{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:4px 16px;padding:10px 20px}
+.header h1{font-size:20px}
+.header p{font-size:14px;opacity:.85}
+.conn-pill{font-size:12px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.15)}
+.conn-pill::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:6px}
+.conn-pill.off::before{background:#f59e0b}
+/* Barra lateral */
+.chat-sidebar{background:#fff;border-right:1px solid #e2e8f0;padding:8px 8px 12px}
+.sidebar-section-title{text-transform:none;font-size:12px;font-weight:600;color:#64748b;padding:12px 8px 6px}
+.sidebar-button,#btnChatAdmin{border-radius:10px;padding:9px 10px;color:#1e293b;margin-bottom:2px}
+.sidebar-button:hover{background:#eef2f7}
+.sidebar-button.active,.sidebar-button.active:hover{background:var(--main);color:#fff}
+.sidebar-button.unread{background:#fef2f2;border-left:3px solid #dc2626}
+/* Mensajes */
+.messages{padding:20px 24px;gap:0}
+.message{margin:10px 4px 0;max-width:min(72%,640px);padding:8px 12px;border-radius:14px;box-shadow:0 1px 2px rgba(15,23,42,.1);animation:none;font-size:15px}
+.message.grouped{margin-top:2px}
+.message.grouped .avatar{visibility:hidden}
+.message.grouped .message-name{display:none}
+.message.own{background:var(--nav)}
+.message.own .message-name{color:#bfdbfe}
+.message.other:not(.hunny){background:#fff;color:#1e293b;border:1px solid #e2e8f0}
+.message.other:not(.hunny) .message-text{color:#1e293b}
+.message.other:not(.hunny) .message-name{color:#1d4ed8}
+.message.admin{background:#e7f4ec;color:#0f3d2a;border:1px solid #b9dfc9}
+.message.admin .message-text{color:#0f3d2a}
+.message.admin .message-name{color:#0b5d3b}
+.message.other:not(.hunny) .message-time{color:#94a3b8}
+.message.admin .message-time{color:#5b8c74}
+.message.other:not(.hunny) .message-image,.message.admin .message-image{border-color:#cbd5e1}
+.message.other:not(.hunny) .message-reply,.message.admin .message-reply{background:rgba(15,23,42,.06)!important;border-left-color:#94a3b8!important}
+.message.other:not(.hunny) .message-reply-name,.message.admin .message-reply-name{color:#334155!important}
+.message.other:not(.hunny) .message-reply-text,.message.admin .message-reply-text{color:#64748b!important}
+.date-separator{text-transform:none;font-size:12px;font-weight:600;margin:18px 0 8px}
+.msg-more{position:absolute;top:2px;right:6px;border:0;background:transparent;color:inherit;font-size:18px;line-height:1;padding:2px 6px;border-radius:6px;cursor:pointer;opacity:0;transition:opacity .15s}
+.message:hover .msg-more,.msg-more:focus-visible{opacity:.7}
+.msg-more:hover{background:rgba(0,0,0,.1)}
+@media (hover:none){.msg-more{opacity:.45}}
+#toBottom{position:fixed;right:28px;bottom:150px;z-index:20;display:none;border:0;border-radius:999px;padding:9px 16px;background:var(--main);color:#fff;font-size:13px;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer}
+#toBottom.show{display:block}
+/* Barra para escribir */
+.chat-banner{font-size:13px;font-weight:600;padding:8px 12px}
+.input-area{padding:12px 16px;gap:8px;align-items:flex-end}
+.input-area textarea{flex:1;min-height:44px;max-height:140px;field-sizing:content;resize:none;overflow-y:auto;padding:10px 16px;border:1px solid #cbd5e1;border-radius:22px;font:inherit;font-size:16px;line-height:1.4;background:#f8fafc}
+.input-area textarea:focus{background:#fff;border-color:var(--main)}
+.input-area .send-image-btn{width:44px;height:44px;min-width:44px;padding:0;border:0;border-radius:50%;background:#eef2f7;color:var(--main)}
+.input-area .send-image-btn:hover{background:#dbe3ee}
+.input-area .send-image-btn svg{width:22px;height:22px}
+.input-area > button:not(.send-image-btn){height:44px;padding:0 20px;border-radius:22px;font-weight:600}
+/* Celular: la barra lateral pasa a ser una tira horizontal */
+@media (max-width:800px){
+.chat-sidebar{flex-direction:row;flex:0 0 auto;max-height:none;overflow-x:auto;overflow-y:hidden;padding:6px;gap:6px}
+.sidebar-section{display:flex;flex-direction:row;gap:6px;overflow:visible}
+.sidebar-section-title,.sidebar-section>.sidebar-preview{display:none}
+#sidebarPrivateList{display:flex;gap:6px}
+.sidebar-button,#btnChatAdmin{width:auto;white-space:nowrap;margin:0;flex:0 0 auto}
+.messages{padding:14px 10px}
+.message{max-width:88%}
+#toBottom{right:14px;bottom:130px}
+}
+
 </style>
 </head>
 
@@ -691,7 +756,7 @@ emoji-picker{width:100%;height:380px;display:block}
         <!-- SIDEBAR IZQUIERDA -->
         <div class="chat-sidebar" id="chatSidebar">
             <div class="sidebar-section">
-                <div class="sidebar-section-title">👥 Grupos</div>
+                <div class="sidebar-section-title">Grupos</div>
                 <button class="sidebar-button active" id="sidebarGeneralBtn" onclick="openGeneralChat()">
                     <span class="sidebar-icon">👥</span>
                     <span class="sidebar-name">Grupo general</span>
@@ -701,7 +766,7 @@ emoji-picker{width:100%;height:380px;display:block}
             </div>
 
             <div class="sidebar-section">
-                <div class="sidebar-section-title">💬 Mensajes privados</div>
+                <div class="sidebar-section-title">Mensajes privados</div>
                 <button class="sidebar-button" id="btnChatAdmin" onclick="openChatWithAdmin(this)">
                     <span class="sidebar-avatar" id="adminSidebarAvatar"></span>
                     <span class="sidebar-name">Chat con Administrador</span>
@@ -737,10 +802,10 @@ emoji-picker{width:100%;height:380px;display:block}
 
             <div class="input-area">
                 <span id="draftIndicator" class="draft-indicator" style="display: none;"></span>
-                <button type="button" class="send-image-btn" id="emojiBtn" title="Emojis" onclick="toggleEmojiPanel(event)">&#128522;</button>
+                <button type="button" class="send-image-btn" id="emojiBtn" title="Emojis" aria-label="Emojis" onclick="toggleEmojiPanel(event)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/></svg></button>
                 <div class="emoji-panel" id="emojiPanel" style="display:none;"></div>
-                <input type="text" id="messageInput" placeholder="Escribe un mensaje...">
-                <button class="send-image-btn" onclick="document.getElementById('imageFileInput').click()" title="Enviar imagen">📷</button>
+                <textarea id="messageInput" rows="1" placeholder="Escribe un mensaje..."></textarea>
+                <button class="send-image-btn" onclick="document.getElementById('imageFileInput').click()" title="Enviar imagen" aria-label="Enviar imagen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/></svg></button>
                 <input type="file" id="imageFileInput" accept="image/*" onchange="handleImageSelect(event)">
                 <button onclick="sendMessage()">Enviar</button>
             </div>
@@ -1136,9 +1201,10 @@ async function sendMessage() {
             insertData.reply_to_id = replyingTo.id;
         }
 
-        const { error } = await supabaseClient
+        const { data: sentRows, error } = await supabaseClient
             .from("messages")
-            .insert([insertData]);
+            .insert([insertData]).select();
+            if (!error) showSentMessage("messages", sentRows);
 
         if (error) {
             console.error("Error al guardar mensaje:", error);
@@ -1168,9 +1234,10 @@ async function sendMessage() {
             insertData.reply_to_id = replyingTo.id;
         }
 
-        const { error } = await supabaseClient
+        const { data: sentRows, error } = await supabaseClient
             .from("private_messages")
-            .insert([insertData]);
+            .insert([insertData]).select();
+            if (!error) showSentMessage("private_messages", sentRows);
 
         if (error) {
             console.error("Error al guardar mensaje privado:", error);
@@ -2348,6 +2415,7 @@ supabaseClient
         }
     )
     .subscribe(function(status) {
+        if (window.setConn) { setConn(status); }
         if (status === "SUBSCRIBED") { syncCurrentChat(); }
     });
 
@@ -2464,6 +2532,7 @@ supabaseClient
         }
     )
     .subscribe(function(status) {
+        if (window.setConn) { setConn(status); }
         if (status === "SUBSCRIBED") { syncCurrentChat(); }
     });
 
@@ -2487,7 +2556,7 @@ messageInput.addEventListener("input", function() {
 });
 
 messageInput.addEventListener("keydown", function(event) {
-    if (event.key === "Enter") {
+    if (event.key === "Enter" && !event.shiftKey) {
         event.preventDefault();
         sendMessage();
     }
@@ -2833,6 +2902,67 @@ document.addEventListener("visibilitychange", function() {
         const { error } = await supabaseClient.from(TABLE).delete().eq("id", id);
         if (error) alert("No se pudo borrar el mensaje.");
         refresh();
+    };
+})();
+</script>
+
+<script>
+/* TEMA PRIME v2: agrupar mensajes, boton de opciones, "ir al ultimo", estado de conexion */
+(function () {
+    var box = document.getElementById("messages");
+    if (!box) return;
+
+    function decorate() {
+        var prev = null;
+        Array.prototype.forEach.call(box.children, function (el) {
+            if (!el.classList.contains("message")) { prev = null; return; }
+            var n = el.querySelector(".message-name");
+            var name = n ? n.textContent : "";
+            el.classList.toggle("grouped", prev !== null && prev === name);
+            prev = name;
+            if (!el.querySelector(".msg-more")) {
+                var b = document.createElement("button");
+                b.type = "button";
+                b.className = "msg-more";
+                b.title = "Responder, copiar...";
+                b.setAttribute("aria-label", "Opciones del mensaje");
+                b.textContent = "\u22EF";
+                el.appendChild(b);
+            }
+        });
+    }
+    new MutationObserver(decorate).observe(box, { childList: true });
+    decorate();
+
+    var toBottom = document.createElement("button");
+    toBottom.id = "toBottom";
+    toBottom.type = "button";
+    toBottom.textContent = "\u2193 Ir al último mensaje";
+    toBottom.onclick = function () { box.scrollTo({ top: box.scrollHeight, behavior: "smooth" }); };
+    document.body.appendChild(toBottom);
+    box.addEventListener("scroll", function () {
+        toBottom.classList.toggle("show", box.scrollHeight - box.scrollTop - box.clientHeight > 300);
+    });
+
+    var pill = document.createElement("span");
+    pill.className = "conn-pill";
+    pill.textContent = "Conectando…";
+    var header = document.querySelector(".header");
+    if (header) header.appendChild(pill);
+    window.setConn = function (status) {
+        var ok = status === "SUBSCRIBED";
+        pill.textContent = ok ? "Conectado" : "Reconectando…";
+        pill.classList.toggle("off", !ok);
+    };
+
+    /* Mostrar al instante el mensaje que acabas de enviar */
+    window.showSentMessage = function (table, rows) {
+        var row = rows && rows[0];
+        if (!row || box.querySelector('[data-id="' + row.id + '"]')) return;
+        var w = box.querySelector(".welcome");
+        if (w) w.remove();
+        box.appendChild(createMessageElement(table === "messages" ? row.name : row.sender, row, table));
+        box.scrollTop = box.scrollHeight;
     };
 })();
 </script>
