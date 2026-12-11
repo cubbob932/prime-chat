@@ -724,6 +724,58 @@ button:focus-visible,textarea:focus-visible{outline:2px solid #3b82f6;outline-of
 #toBottom{right:14px;bottom:130px}
 }
 
+/* ===== ESTILO TIPO WHATSAPP ===== */
+.chat-container{--main:#008069;--nav:#005c4b;--bg:#efeae2;--banner-bg:#d9f2ec}
+.chat-container.private{--main:#2c4a5e;--nav:#1f3a4d;--bg:#efeae2;--banner-bg:#dbe7ee}
+.messages{background-color:#efeae2;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120' fill='none' stroke='%23000' stroke-opacity='.07' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='20' cy='20' r='7'/%3E%3Cpath d='M78 22c-4-8-15-3-10 5l10 9 10-9c5-8-6-13-10-5z'/%3E%3Cpath d='M16 74h24a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H29l-8 7v-7h-5a4 4 0 0 1-4-4V78a4 4 0 0 1 4-4z'/%3E%3Ccircle cx='88' cy='90' r='9'/%3E%3Cpath d='M84 90h.01M92 90h.01M84 94c2 2 6 2 8 0'/%3E%3Cpolygon points='54,44 58,53 68,54 61,61 63,71 54,66 45,71 47,61 40,54 50,53'/%3E%3C/svg%3E");background-size:200px 200px;padding:16px 8% 16px}
+.message.own,.message.other,.message.admin{border-radius:8px;box-shadow:0 1px .5px rgba(11,20,26,.13);padding:6px 9px 5px;max-width:min(65%,560px);font-size:14.5px}
+.message .avatar{display:none}
+.message.own{background:#d9fdd3;color:#111b21;border:0}
+.message.own .message-name{display:none}
+.message.own .message-text{color:#111b21}
+.message.own .message-time,.message.admin .message-time,.message.other:not(.hunny) .message-time{color:#667781;text-align:right}
+.message.other:not(.hunny){background:#fff;border:0;color:#111b21}
+.message.other:not(.hunny) .message-text{color:#111b21}
+.message.other:not(.hunny) .message-name{color:var(--nc,#008069)}
+.message.admin{background:#fff;border:0;color:#111b21}
+.message.admin .message-text{color:#111b21}
+.message.admin .message-name{color:#008069}
+.message.own .message-image,.message.other:not(.hunny) .message-image,.message.admin .message-image{border-color:transparent;border-radius:6px}
+.message.own .message-reply,.message.other:not(.hunny) .message-reply,.message.admin .message-reply{background:rgba(11,20,26,.06)!important;border-left-color:#00a884!important}
+.message.own .message-reply-name,.message.other:not(.hunny) .message-reply-name,.message.admin .message-reply-name{color:#008069!important}
+.message.own .message-reply-text,.message.other:not(.hunny) .message-reply-text,.message.admin .message-reply-text{color:#667781!important}
+/* Colita de la burbuja en el primer mensaje de cada tanda */
+.message.own:not(.grouped){border-top-right-radius:0}
+.message.other:not(.hunny):not(.grouped),.message.admin:not(.grouped){border-top-left-radius:0}
+.message.own:not(.grouped)::before,.message.admin:not(.grouped)::before,.message.other:not(.hunny):not(.grouped)::before{content:"";position:absolute;top:0;width:8px;height:13px}
+.message.own:not(.grouped)::before{right:-8px;background:#d9fdd3;clip-path:polygon(0 0,100% 0,0 100%)}
+.message.admin:not(.grouped)::before,.message.other:not(.hunny):not(.grouped)::before{left:-8px;background:#fff;clip-path:polygon(0 0,100% 0,100% 100%)}
+/* Fecha en forma de etiqueta */
+.date-separator{align-self:center;width:auto;margin:12px 0 8px;padding:5px 12px;background:#fff;border-radius:8px;box-shadow:0 1px .5px rgba(11,20,26,.13);color:#54656f;font-size:12.5px;font-weight:400}
+.date-separator::before,.date-separator::after{display:none}
+/* Lista de chats como en WhatsApp */
+.sidebar-button,#btnChatAdmin{padding:10px;color:#111b21;font-size:15px}
+.sidebar-button:hover{background:#f5f6f6}
+.sidebar-button.active,.sidebar-button.active:hover{background:#f0f2f5;color:#111b21}
+.sidebar-button.unread{background:#f0fdf4;border-left:0}
+.sidebar-count{background:#25d366;color:#fff}
+.sidebar-icon{width:40px;height:40px;border-radius:50%;background:#dfe5e7;display:flex;align-items:center;justify-content:center;font-size:18px}
+@media (min-width:801px){.chat-sidebar{width:290px;flex:0 0 290px}}
+/* Barra de abajo */
+.input-area{background:#f0f2f5;border-top:0;padding:10px 14px}
+.input-area textarea{background:#fff;border:0;border-radius:8px;min-height:42px;padding:10px 14px}
+.input-area textarea:focus{border:0;background:#fff}
+.input-area .send-image-btn{background:transparent;color:#54656f}
+.input-area .send-image-btn:hover{background:rgba(11,20,26,.07)}
+.input-area > button:not(.send-image-btn){width:auto;min-width:44px;height:44px;padding:0 12px;border-radius:22px;background:#00a884;display:flex;align-items:center;justify-content:center}
+.input-area > button:not(.send-image-btn):hover{background:#008f72}
+.input-area > button:not(.send-image-btn) svg{width:22px;height:22px}
+.paste-hint{background:#f0f2f5;color:#667781}
+.reply-bar{background:#f0f2f5;border:0;border-left:4px solid #00a884;border-radius:8px;margin:8px 12px 0}
+.btn-cancel-reply{background:transparent;color:#54656f}
+.btn-cancel-reply:hover{background:rgba(11,20,26,.07)}
+@media (max-width:800px){.messages{padding:12px 8px}.message.own,.message.other,.message.admin{max-width:85%}}
+
 </style>
 </head>
 
@@ -807,7 +859,7 @@ button:focus-visible,textarea:focus-visible{outline:2px solid #3b82f6;outline-of
                 <textarea id="messageInput" rows="1" placeholder="Escribe un mensaje..."></textarea>
                 <button class="send-image-btn" onclick="document.getElementById('imageFileInput').click()" title="Enviar imagen" aria-label="Enviar imagen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/></svg></button>
                 <input type="file" id="imageFileInput" accept="image/*" onchange="handleImageSelect(event)">
-                <button onclick="sendMessage()">Enviar</button>
+                <button onclick="sendMessage()" title="Enviar" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12 2-12 2z"/></svg></button>
             </div>
             <div class="paste-hint">💡 Puedes pegar una imagen directamente con Ctrl+V</div>
         </div>
@@ -2919,6 +2971,8 @@ document.addEventListener("visibilitychange", function() {
             var n = el.querySelector(".message-name");
             var name = n ? n.textContent : "";
             el.classList.toggle("grouped", prev !== null && prev === name);
+            var h = 0; for (var k = 0; k < name.length; k++) { h = (h * 31 + name.charCodeAt(k)) % 360; }
+            el.style.setProperty("--nc", "hsl(" + h + ",60%,36%)");
             prev = name;
             if (!el.querySelector(".msg-more")) {
                 var b = document.createElement("button");
