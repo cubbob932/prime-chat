@@ -2620,11 +2620,12 @@ messageInput.addEventListener("keydown", function(event) {
    si falta algun mensaje del chat abierto y lo agrega. Trae TODOS los que falten,
    no solo el ultimo. */
 
-let syncBusy = false;
+let syncBusy = 0; // hora en que empezo la revision (0 = libre)
 
 async function syncCurrentChat() {
 
-    if (syncBusy) return;
+    // Si una revision se quedo colgada mas de 15 s, se permite otra
+    if (syncBusy && Date.now() - syncBusy < 15000) return;
 
     let table, filterId = null;
 
@@ -2640,7 +2641,7 @@ async function syncCurrentChat() {
 
     const chatAtStart = currentChat;
     const filterAtStart = filterId;
-    syncBusy = true;
+    syncBusy = Date.now();
 
     try {
         let q = supabaseClient
@@ -2683,17 +2684,30 @@ async function syncCurrentChat() {
             if (messagesDiv.querySelector('[data-id="' + item.id + '"]')) return;
             const who = table === "messages" ? item.name : item.sender;
             messagesDiv.appendChild(createMessageElement(who, item, table));
+            if (document.hidden) {
+                playNotificationSound();
+                showBrowserNotification("Mensaje de " + who, item.message);
+            }
         });
 
         messagesDiv.scrollTop = messagesDiv.scrollHeight;
 
     } finally {
-        syncBusy = false;
+        syncBusy = 0;
     }
 }
 
-// Revisar cada 4 segundos
-setInterval(syncCurrentChat, 4000);
+// Revisar cada 4 segundos, tambien en segundo plano.
+// El reloj va en un "worker" porque el navegador frena menos esos relojes.
+const relojSync = new Worker(URL.createObjectURL(new Blob(
+    ["setInterval(function () { postMessage(1); }, 4000);"],
+    { type: "text/javascript" }
+)));
+relojSync.onmessage = function () {
+    syncCurrentChat();
+    // El administrador tambien actualiza los contadores de privados
+    if (isAdmin) loadPrivateUsers();
+};
 
 // Revisar al instante al volver a la pestana o recuperar internet
 document.addEventListener("visibilitychange", function() {
