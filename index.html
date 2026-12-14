@@ -3035,5 +3035,103 @@ document.addEventListener("visibilitychange", function() {
 })();
 </script>
 
+<!-- DISEÑO NUEVO + AVISOS GENERALES -->
+<style>
+.chat-container{--main:#1d4ed8;--nav:#1e40af;--banner-bg:#eff6ff;--bg:#efe7dc}
+.chat-container.private{--main:#0f766e;--nav:#115e59;--banner-bg:#ecfdf5;--bg:#efe7dc}
+.header{justify-content:flex-start}
+.header h1{font-size:22px}
+#btnSalir{margin-left:auto;background:#fff;color:#0f172a;border:0;border-radius:10px;padding:8px 14px;cursor:pointer}
+.messages{background-color:#efe7dc}
+.message.own{background:#dbeafe}
+.message.own:not(.grouped)::before{background:#dbeafe}
+.sidebar-button.active,.sidebar-button.active:hover{background:#dbeafe}
+.sidebar-count{background:#1d4ed8}
+.input-area{background:#fff}
+.input-area textarea{border:2px solid var(--main);border-radius:12px}
+.input-area textarea:focus{border:2px solid var(--main)}
+.input-area > button:not(.send-image-btn),.input-area > button:not(.send-image-btn):hover{background:var(--main);border-radius:12px}
+.chat-banner,.paste-hint{background:#fff;text-align:left}
+.chat-banner{color:var(--main)}
+#avisos{width:280px;flex:0 0 280px;display:flex;flex-direction:column;gap:10px;padding:14px;background:#fff;border-left:1px solid #e2e8f0;min-height:0}
+#avisos h2{margin:0;font-size:17px;color:#1e3a8a}
+#avisosLista{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.aviso{background:#fef3c7;border:1px solid #d97706;border-radius:12px;padding:10px 12px;font-size:14px;white-space:pre-wrap;word-break:break-word}
+.aviso small{display:block;color:#475569;margin-top:6px}
+.aviso button{margin-top:6px}
+#avisoForm{display:none;flex-direction:column;gap:8px}
+#avisoTexto{height:80px;resize:none;border:1px solid #cbd5e1;border-radius:12px;padding:10px;font:inherit}
+#avisoForm button{background:#1d4ed8;color:#fff;border:0;border-radius:10px;padding:11px;cursor:pointer}
+@media (max-width:800px){#avisos{order:-1;width:100%;flex:0 0 auto;max-height:130px;overflow-y:auto;border-left:0;padding:8px}#avisosLista{flex:0 0 auto;overflow:visible}}
+</style>
+<script>
+(function () {
+    const main = document.querySelector(".chat-main");
+    main.insertAdjacentHTML("beforeend",
+        '<aside id="avisos"><h2>Avisos generales</h2><div id="avisosLista"></div>' +
+        '<div id="avisoForm"><textarea id="avisoTexto" maxlength="500" aria-label="Nuevo aviso" placeholder="Escribe un aviso para todos…"></textarea>' +
+        '<button type="button" id="avisoBtn">Publicar aviso</button></div></aside>');
+
+    const salir = document.createElement("button");
+    salir.id = "btnSalir";
+    salir.type = "button";
+    salir.textContent = "Salir";
+    salir.onclick = () => location.reload();
+    document.querySelector(".header").appendChild(salir);
+
+    const lista = document.getElementById("avisosLista");
+    const texto = document.getElementById("avisoTexto");
+    let firma = null;
+
+    async function cargarAvisos() {
+        if (!currentUserName) return;
+        document.getElementById("avisoForm").style.display = isAdmin ? "flex" : "none";
+        const { data, error } = await supabaseClient.from("announcements")
+            .select("*").order("created_at", { ascending: false }).limit(20);
+        if (error) { console.error("Error en avisos:", error); return; }
+        const nueva = data.map(a => a.id).join(",");
+        if (nueva === firma) return;
+        if (firma !== null && !isAdmin && data.length && !firma.split(",").includes(String(data[0].id))) {
+            playNotificationSound();
+            showBrowserNotification("Nuevo aviso", data[0].message);
+        }
+        firma = nueva;
+        lista.textContent = data.length ? "" : "No hay avisos.";
+        data.forEach(a => {
+            const caja = document.createElement("div");
+            caja.className = "aviso";
+            caja.textContent = a.message;
+            const fecha = document.createElement("small");
+            fecha.textContent = "Administrador · " + formatMessageTime(a.created_at);
+            caja.appendChild(fecha);
+            if (isAdmin) {
+                const quitar = document.createElement("button");
+                quitar.type = "button";
+                quitar.textContent = "Quitar aviso";
+                quitar.onclick = async () => {
+                    if (!confirm("¿Quitar este aviso?")) return;
+                    const r = await supabaseClient.from("announcements").delete().eq("id", a.id);
+                    if (r.error) alert("No se pudo quitar el aviso.");
+                    cargarAvisos();
+                };
+                caja.appendChild(quitar);
+            }
+            lista.appendChild(caja);
+        });
+    }
+
+    document.getElementById("avisoBtn").onclick = async () => {
+        const mensaje = texto.value.trim();
+        if (!mensaje) return;
+        const { error } = await supabaseClient.from("announcements").insert([{ message: mensaje }]);
+        if (error) { console.error(error); alert("No se pudo publicar el aviso."); return; }
+        texto.value = "";
+        cargarAvisos();
+    };
+
+    setInterval(cargarAvisos, 4000);
+})();
+</script>
+
 </body>
 </html>
