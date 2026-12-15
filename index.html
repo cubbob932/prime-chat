@@ -1613,7 +1613,7 @@ function renderEmojiPanel() {
             picker.setAttribute("data-source", esUrl);
         }
         picker.addEventListener("emoji-click", function(e) {
-            insertEmoji(e.detail.unicode);
+            handleEmojiPick(e.detail.unicode);
         });
         panel.appendChild(picker);
         emojiPickerEl = picker;
@@ -1634,6 +1634,7 @@ function emojiLoadingReset() {
 function toggleEmojiPanel(event) {
     event.stopPropagation();
     closeMessageMenu();
+    reactionTarget = null;
     const panel = document.getElementById("emojiPanel");
     if (panel.style.display === "none") {
         renderEmojiPanel();
@@ -1700,6 +1701,26 @@ function openMessageMenu(event, senderName, item, tableName) {
 
     const menu = document.createElement("div");
     menu.className = "message-menu";
+    reactionTarget = null;
+
+    if (item && item.id) {
+        const fila = document.createElement("div");
+        fila.className = "reaction-row";
+        ["\u{1F44D}", "\u2764\uFE0F", "\u{1F602}", "\u{1F62E}", "\u{1F622}", "\u{1F64F}", "+"].forEach(function (em) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.textContent = em;
+            if (em === "+") b.setAttribute("aria-label", "Más emojis");
+            b.onclick = function (e) {
+                e.stopPropagation();
+                closeMessageMenu();
+                if (em === "+") openReactionPicker(tableName, item.id);
+                else toggleReaction(tableName, item.id, em);
+            };
+            fila.appendChild(b);
+        });
+        menu.appendChild(fila);
+    }
 
     function addOption(label, cls, action) {
         const b = document.createElement("button");
@@ -1734,12 +1755,13 @@ function openMessageMenu(event, senderName, item, tableName) {
 document.addEventListener("click", function(e) {
     if (activeMessageMenu && !activeMessageMenu.contains(e.target)) closeMessageMenu();
     const panel = document.getElementById("emojiPanel");
-    if (panel && panel.style.display !== "none" && !panel.contains(e.target)) panel.style.display = "none";
+    if (panel && panel.style.display !== "none" && !panel.contains(e.target)) { panel.style.display = "none"; reactionTarget = null; }
 });
 
 document.addEventListener("keydown", function(e) {
     if (e.key === "Escape") {
         closeMessageMenu();
+        reactionTarget = null;
         document.getElementById("emojiPanel").style.display = "none";
     }
 });
@@ -1976,6 +1998,12 @@ function createMessageElement(senderName, item, tableName) {
     contentWrapper.appendChild(textElement);
 
     messageElement.appendChild(contentWrapper);
+
+    messageElement.setAttribute("data-table", tableName);
+    const rxBox = document.createElement("div");
+    rxBox.className = "msg-reactions";
+    contentWrapper.appendChild(rxBox);
+    if (item && item.id) renderReactions(messageElement, tableName, String(item.id));
 
     const isImage = item.message && (
         item.message.startsWith("http") ||
@@ -3083,25 +3111,54 @@ document.addEventListener("visibilitychange", function() {
     const lista = document.getElementById("avisosLista");
     const texto = document.getElementById("avisoTexto");
     let firma = null;
+    let visto = null;
+    let maxNotificado = 0;
+    let maxId = 0;
+
+    function claveVisto() { return "prime_aviso_visto_" + currentUserName; }
+    function leerVisto() { try { return Number(localStorage.getItem(claveVisto()) || 0); } catch (e) { return 0; } }
+
+    function marcarVistos() {
+        if (isAdmin || visto === null || maxId <= visto) return;
+        visto = maxId;
+        try { localStorage.setItem(claveVisto(), String(visto)); } catch (e) {}
+        cargarAvisos();
+    }
+    document.getElementById("avisos").addEventListener("pointerdown", marcarVistos);
 
     async function cargarAvisos() {
         if (!currentUserName) return;
         document.getElementById("avisoForm").style.display = isAdmin ? "flex" : "none";
+        if (visto === null) visto = leerVisto();
         const { data, error } = await supabaseClient.from("announcements")
             .select("*").order("created_at", { ascending: false }).limit(20);
         if (error) { console.error("Error en avisos:", error); return; }
-        const nueva = data.map(a => a.id).join(",");
-        if (nueva === firma) return;
-        if (firma !== null && !isAdmin && data.length && !firma.split(",").includes(String(data[0].id))) {
+        maxId = data.length ? Math.max(...data.map(a => Number(a.id))) : 0;
+
+        /* NOTIFICACION: sonido + aviso del navegador, igual que el grupo general */
+        if (!isAdmin && maxId > visto && maxId > maxNotificado) {
+            maxNotificado = maxId;
+            const ultimo = data.find(a => Number(a.id) === maxId);
             playNotificationSound();
-            showBrowserNotification("Nuevo aviso", data[0].message);
+            showBrowserNotification("Nuevo aviso general", ultimo.message);
         }
+
+        const nueva = data.map(a => a.id).join(",") + "|" + visto;
+        if (nueva === firma) return;
         firma = nueva;
         lista.textContent = data.length ? "" : "No hay avisos.";
         data.forEach(a => {
             const caja = document.createElement("div");
             caja.className = "aviso";
-            caja.textContent = a.message;
+            if (!isAdmin && Number(a.id) > visto) {
+                const tag = document.createElement("span");
+                tag.className = "aviso-nuevo";
+                tag.textContent = "NUEVO";
+                caja.appendChild(tag);
+            }
+            const cuerpo = document.createElement("div");
+            cuerpo.textContent = a.message;
+            caja.appendChild(cuerpo);
             const fecha = document.createElement("small");
             fecha.textContent = "Administrador · " + formatMessageTime(a.created_at);
             caja.appendChild(fecha);
@@ -3132,6 +3189,119 @@ document.addEventListener("visibilitychange", function() {
 
     setInterval(cargarAvisos, 4000);
 })();
+</script>
+<style>
+.aviso-nuevo{display:inline-block;background:#dc2626;color:#fff;font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;margin-bottom:6px}
+.reaction-row{display:flex;gap:2px;padding:2px 2px 6px;border-bottom:1px solid #e2e8f0;margin-bottom:4px}
+.message-menu .reaction-row button{padding:4px 6px;font-size:22px;line-height:1.2;min-width:0;text-align:center}
+.msg-reactions{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.msg-reactions:empty{display:none}
+.rx-pill{border:1px solid #cbd5e1;background:#fff;border-radius:99px;padding:1px 8px;font-size:14px;line-height:1.5;cursor:pointer;color:#0f172a}
+.rx-pill.mine{background:#dbeafe;border-color:#1d4ed8}
+</style>
+<script>
+/* REACCIONES A MENSAJES */
+const reactionCache = {};
+let reactionTarget = null;
+const reactionFirma = {};
+
+function renderReactions(el, table, id) {
+    const box = el.querySelector(".msg-reactions");
+    if (!box) return;
+    const lista = reactionCache[table + ":" + id] || [];
+    box.textContent = "";
+    const grupos = new Map();
+    lista.forEach(function (r) {
+        if (!grupos.has(r.emoji)) grupos.set(r.emoji, []);
+        grupos.get(r.emoji).push(r);
+    });
+    grupos.forEach(function (rs, emoji) {
+        const mine = rs.some(function (r) { return r.user_id === currentUserId; });
+        const pill = document.createElement("button");
+        pill.type = "button";
+        pill.className = "rx-pill" + (mine ? " mine" : "");
+        pill.textContent = rs.length > 1 ? emoji + " " + rs.length : emoji;
+        pill.title = rs.map(function (r) { return r.user_name; }).join(", ");
+        pill.onclick = function (e) { e.stopPropagation(); toggleReaction(table, id, emoji); };
+        box.appendChild(pill);
+    });
+}
+
+function renderReactionsEverywhere(table, id) {
+    document.querySelectorAll('#messages .message[data-table="' + table + '"][data-id="' + id + '"]')
+        .forEach(function (el) { renderReactions(el, table, id); });
+}
+
+async function refreshReactions() {
+    if (!currentUserId) return;
+    const porTabla = {};
+    document.querySelectorAll("#messages .message[data-id][data-table]").forEach(function (el) {
+        const t = el.getAttribute("data-table");
+        (porTabla[t] = porTabla[t] || []).push(el.getAttribute("data-id"));
+    });
+    for (const table of Object.keys(porTabla)) {
+        const ids = porTabla[table].slice(-200);
+        const { data, error } = await supabaseClient.from("message_reactions")
+            .select("message_id,user_id,user_name,emoji")
+            .eq("message_table", table).in("message_id", ids);
+        if (error) { console.error("Error en reacciones:", error); continue; }
+        const nuevo = {};
+        ids.forEach(function (id) { nuevo[id] = []; });
+        data.forEach(function (r) { nuevo[r.message_id].push(r); });
+        ids.forEach(function (id) {
+            const k = table + ":" + id;
+            const f = JSON.stringify(nuevo[id]);
+            if (reactionFirma[k] === f) return;
+            reactionFirma[k] = f;
+            reactionCache[k] = nuevo[id];
+            renderReactionsEverywhere(table, id);
+        });
+    }
+}
+
+async function toggleReaction(table, id, emoji) {
+    id = String(id);
+    const k = table + ":" + id;
+    const actual = (reactionCache[k] || []).slice();
+    const mia = actual.find(function (r) { return r.user_id === currentUserId; });
+    const quitar = mia && mia.emoji === emoji;
+    const resto = actual.filter(function (r) { return r.user_id !== currentUserId; });
+    reactionCache[k] = quitar ? resto : resto.concat([{ message_id: id, user_id: currentUserId, user_name: currentUserName, emoji: emoji }]);
+    reactionFirma[k] = JSON.stringify(reactionCache[k]);
+    renderReactionsEverywhere(table, id);
+
+    let error;
+    if (quitar) {
+        ({ error } = await supabaseClient.from("message_reactions").delete()
+            .eq("message_table", table).eq("message_id", id).eq("user_id", currentUserId));
+    } else {
+        ({ error } = await supabaseClient.from("message_reactions").upsert(
+            { message_table: table, message_id: id, user_id: currentUserId, user_name: currentUserName, emoji: emoji },
+            { onConflict: "message_table,message_id,user_id" }));
+    }
+    if (error) {
+        console.error("Error al reaccionar:", error);
+        showToast("No se pudo reaccionar");
+        delete reactionFirma[k];
+    }
+    refreshReactions();
+}
+
+function openReactionPicker(table, id) {
+    reactionTarget = { table: table, id: String(id) };
+    renderEmojiPanel();
+    document.getElementById("emojiPanel").style.display = "block";
+}
+
+function handleEmojiPick(em) {
+    if (!reactionTarget) { insertEmoji(em); return; }
+    const t = reactionTarget;
+    reactionTarget = null;
+    document.getElementById("emojiPanel").style.display = "none";
+    toggleReaction(t.table, t.id, em);
+}
+
+setInterval(function () { if (currentUserName) refreshReactions(); }, 3000);
 </script>
 
 </body>
