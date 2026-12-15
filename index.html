@@ -2899,10 +2899,19 @@ document.addEventListener("visibilitychange", function() {
         }
 
         const people = new Map();
-        data.forEach(m => people.set(m.user_id, m.user_name));
+        const latest = new Map();
+        data.forEach(m => { people.set(m.user_id, m.user_name); latest.set(m.user_id, m.created_at); });
+        /* Administrador primero; luego las demas, la mas reciente arriba */
+        const order = Array.from(people.keys()).sort((a, b) => {
+            const aAdmin = people.get(a) === "Administrador";
+            const bAdmin = people.get(b) === "Administrador";
+            if (aAdmin !== bAdmin) return aAdmin ? -1 : 1;
+            return new Date(latest.get(b)) - new Date(latest.get(a));
+        });
         const list = el("sidebarPrivateList");
         list.innerHTML = people.size ? "" : '<div class="empty-sidebar">No hay conversaciones privadas.</div>';
-        people.forEach((name, id) => {
+        order.forEach(id => {
+            const name = people.get(id);
             const b = makeButton(name, name);
             setCount(b, unread(id));
             if (currentChat === "hunny" && threadId === id) b.classList.add("active");
